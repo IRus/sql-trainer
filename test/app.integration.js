@@ -169,6 +169,48 @@ ORDER BY sort;`;
   assert.notEqual(honest.payload.review?.verdict, "cheats", honest.payload.review?.summary);
 });
 
+test("прогресс объединяется между устройствами и не смешивается между учениками", async (context) => {
+  const { payload: health } = await json("/api/health");
+  if (!health.sync) {
+    return context.skip("Синхронизация выключена: задайте PROGRESS_DATABASE_URL.");
+  }
+
+  // Подпись Access здесь не проверяется, поэтому тестовый токен собирается вручную.
+  const accessHeader = (subject) => ({
+    "Cf-Access-Jwt-Assertion": [
+      Buffer.from(JSON.stringify({ alg: "RS256" })).toString("base64url"),
+      Buffer.from(JSON.stringify({
+        sub: subject,
+        email: `${subject}@example.com`,
+        exp: Math.floor(Date.now() / 1000) + 3600
+      })).toString("base64url"),
+      "signature"
+    ].join(".")
+  });
+
+  const put = (subject, body) => json("/api/progress", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...accessHeader(subject) },
+    body: JSON.stringify(body)
+  });
+
+  const subject = `test-${process.pid}`;
+  context.after(() => fetch(`${baseUrl}/api/progress`, { method: "DELETE", headers: accessHeader(subject) }));
+
+  const first = await put(subject, { completed: ["where"], drafts: { where: "SELECT 1;" } });
+  assert.equal(first.payload.identified, true, JSON.stringify(first.payload));
+
+  const second = await put(subject, { completed: ["null", "нет-такого-урока"], drafts: { null: "SELECT NULL;" } });
+  assert.deepEqual([...second.payload.completed].sort(), ["null", "where"]);
+  assert.equal(second.payload.drafts.where, "SELECT 1;", "отметки другого устройства не должны пропадать");
+
+  const stranger = await json("/api/progress", { headers: accessHeader(`${subject}-other`) });
+  assert.deepEqual(stranger.payload.completed, [], "прогресс другого ученика виден не должен");
+
+  const anonymous = await json("/api/progress");
+  assert.equal(anonymous.payload.identified, false, "без Access прогресс остаётся локальным");
+});
+
 test("главная страница и статические ресурсы доступны", async () => {
   for (const path of ["/", "/styles.css", "/app.js", "/favicon.svg"]) {
     const response = await fetch(`${baseUrl}${path}`);

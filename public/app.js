@@ -3,6 +3,8 @@ const STORAGE_KEYS = {
   drafts: "sql-nastya.drafts.v1"
 };
 
+const SYNC_DELAY_MS = 1500;
+
 const state = {
   catalog: null,
   currentLesson: null,
@@ -11,7 +13,9 @@ const state = {
   hintIndex: -1,
   busy: false,
   codeEditor: null,
-  toastTimer: null
+  toastTimer: null,
+  sync: { enabled: false, email: "" },
+  syncTimer: null
 };
 
 const elements = {
@@ -44,6 +48,44 @@ function writeStorage(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Прогресс остаётся в памяти, даже если браузер запретил localStorage.
+  }
+}
+
+function saveProgressLocally() {
+  writeStorage(STORAGE_KEYS.completed, [...state.completed]);
+  writeStorage(STORAGE_KEYS.drafts, state.drafts);
+}
+
+function adoptProgress({ completed, drafts }) {
+  completed?.forEach((id) => state.completed.add(id));
+  state.drafts = { ...state.drafts, ...(drafts ?? {}) };
+  saveProgressLocally();
+}
+
+/**
+ * Отправка отложена: за один зачёт или правку черновика уходит один запрос,
+ * а не по одному на каждое нажатие клавиши. Сбой синхронизации курс не ломает —
+ * браузер продолжает хранить прогресс локально.
+ */
+function scheduleSync() {
+  if (!state.sync.enabled) return;
+  window.clearTimeout(state.syncTimer);
+  state.syncTimer = window.setTimeout(pushProgress, SYNC_DELAY_MS);
+}
+
+async function pushProgress() {
+  if (!state.sync.enabled) return;
+  try {
+    const stored = await api("/api/progress", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed: [...state.completed], drafts: state.drafts })
+    });
+    adoptProgress(stored);
+    renderNavigation();
+    renderProgress();
+  } catch {
+    // Молча: отметки уже сохранены локально и уедут при следующем изменении.
   }
 }
 
@@ -292,6 +334,7 @@ function bindLessonEvents() {
   const saveDraft = (sql) => {
     state.drafts[state.currentLesson.id] = sql;
     writeStorage(STORAGE_KEYS.drafts, state.drafts);
+    scheduleSync();
   };
 
   let setEditorValue = (sql) => {
@@ -522,6 +565,7 @@ function completeCurrentLesson() {
   if (!state.completed.has(lessonId)) {
     state.completed.add(lessonId);
     writeStorage(STORAGE_KEYS.completed, [...state.completed]);
+    scheduleSync();
     showToast(state.completed.size === state.catalog.totalLessons ? "Весь курс пройден! Вы уже говорите с базой на SQL." : "Урок пройден — прогресс сохранён");
   }
   const note = document.querySelector("#completion-note");
@@ -587,17 +631,63 @@ function bindGlobalEvents() {
     const inside = event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
     if (!inside) elements.schemaDialog.close();
   });
-  document.querySelector("#reset-progress").addEventListener("click", () => {
-    if (!window.confirm("Сбросить отметки о пройденных уроках и черновики запросов?")) return;
+  document.querySelector("#reset-progress").addEventListener("click", async () => {
+    const everywhere = state.sync.enabled ? " на всех устройствах" : "";
+    if (!window.confirm(`Сбросить отметки о пройденных уроках и черновики запросов${everywhere}?`)) return;
     state.completed.clear();
     state.drafts = {};
+    window.clearTimeout(state.syncTimer);
     localStorage.removeItem(STORAGE_KEYS.completed);
     localStorage.removeItem(STORAGE_KEYS.drafts);
     renderProgress();
     selectLessonFromLocation();
+
+    // Сброс нельзя отправлять обычным слиянием: оно объединяет отметки и вернуло
+    // бы всё обратно, поэтому строка на сервере удаляется целиком.
+    if (state.sync.enabled) {
+      try {
+        await api("/api/progress", { method: "DELETE" });
+      } catch {
+        showToast("Локально сброшено, но сервер не ответил");
+        return;
+      }
+    }
     showToast("Прогресс и черновики сброшены");
   });
   window.addEventListener("hashchange", () => selectLessonFromLocation({ focus: true }));
+}
+
+/**
+ * Прогресс с сервера объединяется с локальным, а не заменяет его: на новом
+ * устройстве подтягиваются пройденные уроки, а на старом ничего не теряется.
+ * Отличия отправляются обратно, чтобы устройства сошлись за один заход.
+ */
+async function restoreProgress() {
+  let remote;
+  try {
+    remote = await api("/api/progress");
+  } catch {
+    return;
+  }
+
+  if (!remote.enabled || !remote.identified) return;
+  state.sync = { enabled: true, email: remote.email ?? "" };
+  renderSyncState();
+
+  const behind = [...state.completed].some((id) => !remote.completed?.includes(id))
+    || Object.entries(state.drafts).some(([id, sql]) => sql !== remote.drafts?.[id]);
+
+  adoptProgress(remote);
+  if (behind) await pushProgress();
+}
+
+function renderSyncState() {
+  const note = document.querySelector("#sync-note");
+  if (!note) return;
+  note.hidden = !state.sync.enabled;
+  note.textContent = state.sync.email
+    ? `Синхронизируется · ${state.sync.email}`
+    : "Синхронизируется между устройствами";
 }
 
 async function initialise() {
@@ -606,6 +696,7 @@ async function initialise() {
   try {
     state.catalog = await api("/api/catalog");
     renderSchema();
+    await restoreProgress();
     renderProgress();
     selectLessonFromLocation();
   } catch (error) {

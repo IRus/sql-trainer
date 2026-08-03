@@ -6,12 +6,22 @@ import { databaseHealth, closeDatabase } from "./database.js";
 import { getLesson, publicCatalog, publicLesson } from "./lessons.js";
 import { runLessonSql, checkLessonSql } from "./lesson-runner.js";
 import { reviewConfig } from "./llm-review.js";
+import { identify } from "./identity.js";
+import {
+  clearProgress,
+  closeProgress,
+  mergeProgress,
+  progressConfig,
+  readProgress,
+  sanitizeProgress
+} from "./progress-store.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? "0.0.0.0";
 // Настройки LLM разбираются на старте: ошибка в переменных окружения должна
 // остановить запуск, а не всплыть посреди проверки задания.
 const review = reviewConfig();
+const sync = progressConfig();
 const publicDirectory = fileURLToPath(new URL("../public/", import.meta.url));
 const MAX_BODY_BYTES = 32 * 1024;
 
@@ -119,6 +129,42 @@ function errorPayload(error) {
   };
 }
 
+/**
+ * Прогресс синхронизируется только когда задана база и Cloudflare Access
+ * опознал ученика. В обоих случаях отказ не считается ошибкой: браузер просто
+ * продолжает хранить отметки локально, поэтому ответ всегда 200 с флагами.
+ */
+async function handleProgress(request, response) {
+  if (!sync.enabled) return sendJson(response, 200, { enabled: false, identified: false });
+
+  const identity = identify(request.headers);
+  if (!identity) return sendJson(response, 200, { enabled: true, identified: false });
+
+  const answer = (progress) => sendJson(response, 200, {
+    enabled: true,
+    identified: true,
+    email: identity.email,
+    ...progress
+  });
+
+  if (request.method === "GET") {
+    return answer(await readProgress(identity.subject));
+  }
+
+  if (request.method === "PUT") {
+    const body = await readJson(request);
+    const incoming = sanitizeProgress(body, { knownLesson: (id) => Boolean(getLesson(id)) });
+    return answer(await mergeProgress(identity.subject, { email: identity.email, ...incoming }));
+  }
+
+  if (request.method === "DELETE") {
+    await clearProgress(identity.subject);
+    return answer({ completed: [], drafts: {}, updatedAt: null });
+  }
+
+  return sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "Метод не поддерживается." } });
+}
+
 async function handleApi(request, response, url) {
   if (request.method === "GET" && url.pathname === "/api/health") {
     try {
@@ -126,15 +172,25 @@ async function handleApi(request, response, url) {
       return sendJson(response, database ? 200 : 503, {
         status: database ? "ok" : "degraded",
         database,
-        review: review.enabled
+        review: review.enabled,
+        sync: sync.enabled
       });
     } catch {
-      return sendJson(response, 503, { status: "degraded", database: false, review: review.enabled });
+      return sendJson(response, 503, {
+        status: "degraded",
+        database: false,
+        review: review.enabled,
+        sync: sync.enabled
+      });
     }
   }
 
   if (request.method === "GET" && url.pathname === "/api/catalog") {
     return sendJson(response, 200, publicCatalog());
+  }
+
+  if (url.pathname === "/api/progress") {
+    return handleProgress(request, response);
   }
 
   const lessonMatch = url.pathname.match(/^\/api\/lessons\/([a-z0-9-]+)(?:\/(run|check))?$/);
@@ -217,12 +273,18 @@ server.listen(port, host, () => {
       ? `Смысловая проверка решений включена: модель ${review.model} на ${review.baseUrl}`
       : "Смысловая проверка решений выключена: задайте LLM_BASE_URL, чтобы включить её."
   );
+  console.log(
+    sync.enabled
+      ? "Синхронизация прогресса включена: ученика опознаёт Cloudflare Access."
+      : "Синхронизация прогресса выключена: задайте PROGRESS_DATABASE_URL, чтобы включить её."
+  );
 });
 
 async function shutdown(signal) {
   console.log(`Получен ${signal}, завершаем работу…`);
   server.close(async () => {
     await closeDatabase();
+    await closeProgress();
     process.exit(0);
   });
   setTimeout(() => process.exit(1), 8_000).unref();

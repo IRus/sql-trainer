@@ -9,6 +9,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/progress.sql:/docker-entrypoint-initdb.d/02-progress.sql:ro
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
     healthcheck:
@@ -24,6 +25,10 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgres://sql_nastya:sql_nastya@database:5432/sql_nastya
+      # Отдельная роль для прогресса: ученик не должен видеть схему app.
+      # Синхронизация всё равно молчит, пока Cloudflare Access не опознает ученика.
+      PROGRESS_DATABASE_URL: postgres://sql_nastya_app:sql_nastya_app@database:5432/sql_nastya
+      PROGRESS_SYNC: "${PROGRESS_SYNC:-on}"
       # Пустой LLM_BASE_URL оставляет смысловую проверку решений выключенной.
       LLM_BASE_URL: "${LLM_BASE_URL:-}"
       LLM_API_KEY: "${LLM_API_KEY:-}"
