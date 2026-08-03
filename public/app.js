@@ -58,7 +58,11 @@ function saveProgressLocally() {
 
 function adoptProgress({ completed, drafts }) {
   completed?.forEach((id) => state.completed.add(id));
-  state.drafts = { ...state.drafts, ...(drafts ?? {}) };
+
+  // Свой черновик приоритетнее серверного: ученик сидит именно за этим
+  // устройством, и подменять текст в открытом редакторе нельзя. Уроки, которых
+  // здесь ещё не касались, черновик с сервера получают.
+  state.drafts = { ...(drafts ?? {}), ...state.drafts };
   saveProgressLocally();
 }
 
