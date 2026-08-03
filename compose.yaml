@@ -49,5 +49,30 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # Смысловую проверку решения обслуживает kotlm — прокси перед подпиской Codex.
+  # Профиль намеренный: обычный `docker compose up` его не поднимает, поэтому
+  # тренажёр запускается без подписки, а CI не тянет лишний образ. С профилем:
+  #   docker compose --profile llm up -d
+  # и LLM_BASE_URL=http://kotlm:8080/v1 с ключом проекта в .env.
+  kotlm:
+    image: ghcr.io/heapy/kotlm:main
+    profiles: ["llm"]
+    environment:
+      KOTLM_AUTH_FILE: /secrets/codex_auth.json
+      KOTLM_CLIENTS_FILE: /secrets/clients.json
+      KOTLM_STATE_DIR: /var/lib/kotlm
+      KOTLM_ADMIN_KEY: "${KOTLM_ADMIN_KEY:-}"
+      KOTLM_ALLOWED_MODELS: "${KOTLM_ALLOWED_MODELS:-gpt-5.6}"
+    volumes:
+      - ./secrets:/secrets:ro
+      - kotlm_state:/var/lib/kotlm
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+  kotlm_state:

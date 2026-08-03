@@ -112,6 +112,13 @@ npm run build:schema-pdf
 LLM_BASE_URL=https://api.openai.com/v1 LLM_API_KEY=sk-... docker compose up --build
 ```
 
+Если модель берётся из подписки Codex, рядом есть профиль `llm` с сервисом [kotlm](https://github.com/Heapy/kotlm) — прокси, который держит OAuth-сессию, поворачивает refresh-токен и считает расход по проектам. Положите `secrets/codex_auth.json` и `secrets/clients.json`, затем:
+
+```bash
+docker compose --profile llm up -d
+# в .env: LLM_BASE_URL=http://kotlm:8080/v1, LLM_API_KEY=<ключ проекта>, LLM_MODEL=gpt-5.6
+```
+
 Переменные: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (по умолчанию `gpt-5-mini`), `LLM_REASONING`, `LLM_TIMEOUT_MS`, `LLM_MAX_OUTPUT_TOKENS` и `LLM_REVIEW=off` для временного отключения. Текущее состояние видно в `GET /api/health` в поле `review` и в логе при старте приложения.
 
 ## Синхронизация прогресса между устройствами
