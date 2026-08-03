@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Интерактивный тренажёр SQL: 21 урок, практика на PostgreSQL и подробная обратная связь." />
+    <meta name="theme-color" content="#17201b" />
+    <title>SQL, пожалуйста — тренажёр PostgreSQL</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.css"
+      integrity="sha384-5051nNF3/zZWmqR8xLbnEemOtE5aiJ1EQkEq9vNXYOnGP/3BgYGknkOKuic0TtLg"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#lesson-content">Перейти к уроку</a>
+
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Навигация по курсу">
+        <div class="brand-row">
+          <a class="brand" href="#relational-model" aria-label="SQL, пожалуйста — на главную">
+            <span class="brand-mark" aria-hidden="true">S;</span>
+            <span class="brand-copy">
+              <strong>SQL, пожалуйста</strong>
+              <small>не страшно, по шагам</small>
+            </span>
+          </a>
+          <button class="icon-button sidebar-close" id="sidebar-close" aria-label="Закрыть меню">×</button>
+        </div>
+
+        <section class="course-progress" aria-labelledby="progress-label">
+          <div class="progress-copy">
+            <span id="progress-label">Ваш прогресс</span>
+            <strong id="progress-text">0 / 21</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="21" aria-valuenow="0" id="progress-track">
+            <span id="progress-fill"></span>
+          </div>
+          <p id="progress-note">Начните с первой таблицы</p>
+        </section>
+
+        <nav class="course-nav" id="course-nav" aria-label="Уроки">
+          <div class="nav-skeleton"><span></span><span></span><span></span><span></span></div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button class="dataset-button" id="open-schema">
+            <span class="dataset-icon" aria-hidden="true">⌘</span>
+            <span><strong>Схема данных</strong><small>5 таблиц · 3 связи</small></span>
+            <span aria-hidden="true">↗</span>
+          </button>
+          <button class="quiet-button" id="reset-progress">Сбросить прогресс</button>
+        </div>
+      </aside>
+
+      <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+      <main class="main-column">
+        <header class="topbar">
+          <button class="icon-button menu-button" id="menu-button" aria-label="Открыть меню">☰</button>
+          <div class="breadcrumb" id="breadcrumb">
+            <span>Курс</span><b>·</b><strong>Загрузка…</strong>
+          </div>
+          <div class="database-status" id="database-status" title="Состояние учебной базы">
+            <span class="status-dot"></span>
+            <span>PostgreSQL</span>
+          </div>
+        </header>
+
+        <div class="lesson-container" id="lesson-content" tabindex="-1">
+          <div class="page-loading" aria-live="polite">
+            <div class="loading-orbit"><span></span></div>
+            <strong>Готовим учебную базу</strong>
+            <p>Раскладываем покупателей, заказы и товары по таблицам…</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <dialog class="schema-dialog" id="schema-dialog" aria-labelledby="schema-title">
+      <div class="dialog-header">
+        <div>
+          <span class="section-kicker">Шпаргалка</span>
+          <h2 id="schema-title">Схема учебных данных</h2>
+          <p id="schema-description"></p>
+          <a class="schema-download" href="/schema.pdf" download="sql-nastya-schema.pdf">
+            <span aria-hidden="true">↓</span>
+            <span>Скачать PDF для печати<small>одна страница A4 · таблицы, связи и подсказки</small></span>
+          </a>
+        </div>
+        <button class="icon-button" id="close-schema" aria-label="Закрыть схему">×</button>
+      </div>
+      <div class="schema-grid" id="schema-grid"></div>
+      <div class="relations-list" id="relations-list"></div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script
+      src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.min.js"
+      integrity="sha384-0g/X0mKSHhn466L6gmwQ9T6fCIeXJnwNSxvvJ0BdQtCDDS0FexoLx+DrxcZEZzEg"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/mode/sql/sql.min.js"
+      integrity="sha384-wUwwW5tKSE9Y4aAh2eWcDQ2oM6ImClhAJutGv5khiFddiDO94aIX/zZb9vCTID6w"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/runmode/runmode.min.js"
+      integrity="sha384-ChcUuY1xHARpwziXIlFu714pYpOM3yuWpq/hr05IGauP8fEjxqbnUApjXNJ7i0vQ"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
