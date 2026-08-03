@@ -436,9 +436,38 @@ function renderResult(payload, mode) {
       <span class="result-icon">${icon}</span>
       <div><strong>${title}</strong><p>${escapeHtml(message)}</p></div>
     </div>
+    ${checked ? reviewHtml(payload.review, passed) : ""}
     ${executionHtml(execution)}`;
   panel.classList.add("visible");
   panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// Вердикт cheats уже попал в основное сообщение, поэтому здесь остаются только
+// разбор замечаний и подсказка.
+function reviewHtml(review, passed) {
+  if (!review || review.status === "off") return "";
+
+  if (review.status === "skipped") {
+    return `<div class="result-review muted">
+      <strong>Смысловая проверка запроса</strong>
+      <p>${escapeHtml(review.reason)} Результат сверен только с эталонными данными.</p>
+    </div>`;
+  }
+
+  const details = [...(review.issues ?? []), review.hint].filter(Boolean);
+  if (review.verdict === "solves" && !details.length) return "";
+
+  const title = passed === false
+    ? "Почему решение не засчитано"
+    : review.verdict === "warn"
+      ? "Замечание к запросу"
+      : "Разбор запроса";
+
+  return `<div class="result-review${passed === false ? " warning" : ""}">
+    <strong>${title}</strong>
+    ${passed === false ? "" : `<p>${escapeHtml(review.summary)}</p>`}
+    ${details.length ? `<ul>${details.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}
+  </div>`;
 }
 
 function executionHtml(execution) {

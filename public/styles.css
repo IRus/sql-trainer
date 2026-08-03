@@ -1234,6 +1234,39 @@ button {
   line-height: 1.55;
 }
 
+.result-review {
+  padding: 16px 24px 16px 21px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  background: var(--surface-alt);
+}
+
+.result-review.warning { border-left-color: var(--coral); }
+.result-review.muted { border-left-color: var(--line); }
+
+.result-review strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+
+.result-review p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.result-review ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.result-review li + li { margin-top: 3px; }
+
 .result-meta {
   display: flex;
   gap: 14px;

@@ -6,6 +6,7 @@ import {
   stripSqlLiterals
 } from "./sql-safety.js";
 import { withSandbox, withTransactionLesson } from "./database.js";
+import { applyReview, reviewSolution } from "./llm-review.js";
 
 const { Query } = pg;
 const RESULT_ROW_LIMIT = 100;
@@ -303,9 +304,16 @@ export async function runLessonSql(lesson, sql) {
   ));
 }
 
-export async function checkLessonSql(lesson, sql) {
+export async function checkLessonSql(lesson, sql, reviewOptions = {}) {
   assertSqlAllowed(sql, lesson.task.allowedStatements);
   assertTransactionShape(sql, lesson);
   const sandbox = lesson.validation.type === "transaction" ? withTransactionLesson : withSandbox;
-  return sandbox((client) => checkInsideSandbox(client, lesson, sql));
+  const result = await sandbox((client) => checkInsideSandbox(client, lesson, sql));
+
+  // Неверный результат разбирать у модели незачем: подсказка уже конкретнее.
+  // Смысловое ревью идёт вне песочницы, чтобы не держать подключение к базе.
+  if (!result.passed) return result;
+
+  const review = await reviewSolution({ lesson, sql, execution: result.execution }, reviewOptions);
+  return applyReview(result, review);
 }

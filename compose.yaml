@@ -24,6 +24,14 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgres://sql_nastya:sql_nastya@database:5432/sql_nastya
+      # Пустой LLM_BASE_URL оставляет смысловую проверку решений выключенной.
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-gpt-5-mini}"
+      LLM_REASONING: "${LLM_REASONING:-low}"
+      LLM_TIMEOUT_MS: "${LLM_TIMEOUT_MS:-}"
+      LLM_MAX_OUTPUT_TOKENS: "${LLM_MAX_OUTPUT_TOKENS:-}"
+      LLM_REVIEW: "${LLM_REVIEW:-on}"
     ports:
       - "${APP_BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-3000}:3000"
     depends_on:

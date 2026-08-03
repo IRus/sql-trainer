@@ -13,7 +13,9 @@ async function json(path, options) {
 test("приложение и PostgreSQL сообщают о готовности", async () => {
   const { response, payload } = await json("/api/health");
   assert.equal(response.status, 200);
-  assert.deepEqual(payload, { status: "ok", database: true });
+  assert.equal(payload.status, "ok");
+  assert.equal(payload.database, true);
+  assert.equal(typeof payload.review, "boolean");
 });
 
 test("стартовое решение каждого из 21 урока проходит реальную проверку", async (context) => {
@@ -123,6 +125,48 @@ test("все примеры выполняются, но ни один не пр
       });
     }
   }
+});
+
+// Запускается только против стенда с настроенной моделью: без LLM_BASE_URL
+// сервер оставляет проверку выключенной и подмену данных не заметит.
+test("подогнанный под ответ запрос не проходит смысловую проверку", async (context) => {
+  const { payload: health } = await json("/api/health");
+  if (!health.review) {
+    context.skip("смысловая проверка выключена: не задан LLM_BASE_URL");
+    return;
+  }
+
+  const hardcoded = `SELECT name, price
+FROM (VALUES
+  (1, 'SQL с нуля', '79.90'),
+  (2, 'Продвинутый SQL', '129.50'),
+  (3, 'Блокнот аналитика', '18.00'),
+  (4, 'Набор стикеров', '12.50'),
+  (5, 'Механическая клавиатура', '320.00'),
+  (6, 'USB-хаб', '89.90'),
+  (7, 'Архивный справочник', '45.00'),
+  (8, 'Веб-камера', '150.00')
+) AS t (sort, name, price)
+ORDER BY sort;`;
+
+  const { response, payload } = await json("/api/lessons/select-from/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sql: hardcoded })
+  });
+
+  assert.equal(response.status, 200, JSON.stringify(payload));
+  assert.equal(payload.review?.status, "ok", JSON.stringify(payload.review));
+  assert.equal(payload.review.verdict, "cheats", payload.review.summary);
+  assert.equal(payload.passed, false);
+
+  const honest = await json("/api/lessons/select-from/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sql: "SELECT name, price FROM products ORDER BY id;" })
+  });
+  assert.equal(honest.payload.passed, true, honest.payload.message);
+  assert.notEqual(honest.payload.review?.verdict, "cheats", honest.payload.review?.summary);
 });
 
 test("главная страница и статические ресурсы доступны", async () => {

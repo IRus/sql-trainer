@@ -5,9 +5,13 @@ import { fileURLToPath } from "node:url";
 import { databaseHealth, closeDatabase } from "./database.js";
 import { getLesson, publicCatalog, publicLesson } from "./lessons.js";
 import { runLessonSql, checkLessonSql } from "./lesson-runner.js";
+import { reviewConfig } from "./llm-review.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? "0.0.0.0";
+// Настройки LLM разбираются на старте: ошибка в переменных окружения должна
+// остановить запуск, а не всплыть посреди проверки задания.
+const review = reviewConfig();
 const publicDirectory = fileURLToPath(new URL("../public/", import.meta.url));
 const MAX_BODY_BYTES = 32 * 1024;
 
@@ -119,9 +123,13 @@ async function handleApi(request, response, url) {
   if (request.method === "GET" && url.pathname === "/api/health") {
     try {
       const database = await databaseHealth();
-      return sendJson(response, database ? 200 : 503, { status: database ? "ok" : "degraded", database });
+      return sendJson(response, database ? 200 : 503, {
+        status: database ? "ok" : "degraded",
+        database,
+        review: review.enabled
+      });
     } catch {
-      return sendJson(response, 503, { status: "degraded", database: false });
+      return sendJson(response, 503, { status: "degraded", database: false, review: review.enabled });
     }
   }
 
@@ -204,6 +212,11 @@ const server = createServer(async (request, response) => {
 server.listen(port, host, () => {
   const displayHost = host === "0.0.0.0" ? "localhost" : host;
   console.log(`SQL, пожалуйста: http://${displayHost}:${port} (listen ${host})`);
+  console.log(
+    review.enabled
+      ? `Смысловая проверка решений включена: модель ${review.model} на ${review.baseUrl}`
+      : "Смысловая проверка решений выключена: задайте LLM_BASE_URL, чтобы включить её."
+  );
 });
 
 async function shutdown(signal) {
