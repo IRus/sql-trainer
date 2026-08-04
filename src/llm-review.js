@@ -139,9 +139,13 @@ export async function reviewSolution(
 }
 
 export function reviewMessage(review) {
+  // Модель обычно заканчивает пункт точкой, поэтому своя точка в конце
+  // перечисления даёт «продукты..» — убираем её перед склейкой.
+  const issues = review.issues.map((issue) => issue.replace(/[.;\s]+$/, ""));
+
   return [
     review.summary,
-    review.issues.length ? `Что не так: ${review.issues.join("; ")}.` : "",
+    issues.length ? `Что не так: ${issues.join("; ")}.` : "",
     review.hint
   ].filter(Boolean).join(" ");
 }

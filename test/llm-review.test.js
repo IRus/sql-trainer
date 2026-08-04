@@ -191,7 +191,7 @@ test("подогнанный под ответ запрос снимает за�
       fetcher: fetcherReturning({
         verdict: "cheats",
         summary: "Строки выписаны литералами, а не прочитаны из таблицы products.",
-        issues: ["нет обращения к products"],
+        issues: ["нет обращения к products."],
         hint: "Замените константы на SELECT name FROM products.",
         suspectedPromptInjection: false
       }).fetcher
@@ -201,7 +201,8 @@ test("подогнанный под ответ запрос снимает за�
   const result = applyReview({ passed: true, message: "Верно", execution }, review);
   assert.equal(result.passed, false);
   assert.match(result.message, /выписаны литералами/);
-  assert.match(result.message, /Что не так: нет обращения к products\./);
+  assert.match(result.message, /Что не так: нет обращения к products\. /);
+  assert.doesNotMatch(result.message, /\.\.|\.;/, "точка модели не должна удваиваться");
   assert.match(result.message, /Замените константы/);
   assert.equal(result.execution, execution);
 });
