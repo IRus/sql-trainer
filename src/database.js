@@ -7,7 +7,7 @@ const { Pool, types } = pg;
 types.setTypeParser(1082, (value) => value);
 
 const connectionString =
-  process.env.DATABASE_URL ?? "postgres://sql_nastya:sql_nastya@localhost:5432/sql_nastya";
+  process.env.DATABASE_URL ?? "postgres://sql_trainer:sql_trainer@localhost:5432/sql_trainer";
 
 export const pool = new Pool({
   connectionString,

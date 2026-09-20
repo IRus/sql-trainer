@@ -1,7 +1,31 @@
 const STORAGE_KEYS = {
+  completed: "sql-trainer.completed.v1",
+  drafts: "sql-trainer.drafts.v1"
+};
+
+// Ключи переехали вместе с именем проекта. Без переноса ученик потерял бы
+// черновики: они живут только в браузере и на сервер не уходят.
+const LEGACY_STORAGE_KEYS = {
   completed: "sql-nastya.completed.v1",
   drafts: "sql-nastya.drafts.v1"
 };
+
+function migrateLegacyStorage() {
+  try {
+    for (const [name, legacyKey] of Object.entries(LEGACY_STORAGE_KEYS)) {
+      const legacyValue = localStorage.getItem(legacyKey);
+      if (legacyValue === null) continue;
+      if (localStorage.getItem(STORAGE_KEYS[name]) === null) {
+        localStorage.setItem(STORAGE_KEYS[name], legacyValue);
+      }
+      localStorage.removeItem(legacyKey);
+    }
+  } catch {
+    // Браузер запретил localStorage: переносить нечего.
+  }
+}
+
+migrateLegacyStorage();
 
 const SYNC_DELAY_MS = 1500;
 

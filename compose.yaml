@@ -3,7 +3,7 @@ services:
     image: postgres:17-alpine
     pull_policy: if_not_present
     environment:
-      POSTGRES_DB: sql_nastya
+      POSTGRES_DB: sql_trainer
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
@@ -13,7 +13,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d sql_nastya"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sql_trainer"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -24,10 +24,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3000
-      DATABASE_URL: postgres://sql_nastya:sql_nastya@database:5432/sql_nastya
+      DATABASE_URL: postgres://sql_trainer:sql_trainer@database:5432/sql_trainer
       # Отдельная роль для прогресса: ученик не должен видеть схему app.
       # Синхронизация всё равно молчит, пока Cloudflare Access не опознает ученика.
-      PROGRESS_DATABASE_URL: postgres://sql_nastya_app:sql_nastya_app@database:5432/sql_nastya
+      PROGRESS_DATABASE_URL: postgres://sql_trainer_app:sql_trainer_app@database:5432/sql_trainer
       PROGRESS_SYNC: "${PROGRESS_SYNC:-on}"
       # Пустой LLM_BASE_URL оставляет смысловую проверку решений выключенной.
       LLM_BASE_URL: "${LLM_BASE_URL:-}"
