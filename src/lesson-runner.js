@@ -45,12 +45,12 @@ async function querySelectWithLimit(client, statement) {
 
   try {
     await client.query(
-      `DECLARE sql_nastya_result NO SCROLL CURSOR FOR ${statement}`
+      `DECLARE sql_trainer_result NO SCROLL CURSOR FOR ${statement}`
     );
     const result = await client.query(
-      `FETCH FORWARD ${RESULT_FETCH_LIMIT} FROM sql_nastya_result`
+      `FETCH FORWARD ${RESULT_FETCH_LIMIT} FROM sql_trainer_result`
     );
-    await client.query("CLOSE sql_nastya_result");
+    await client.query("CLOSE sql_trainer_result");
 
     if (ownTransaction) {
       await client.query("COMMIT");

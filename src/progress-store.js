@@ -33,7 +33,7 @@ function progressPool(config) {
     max: 4,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 15_000,
-    application_name: "sql-nastya-progress"
+    application_name: "sql-trainer-progress"
   });
   return pool;
 }

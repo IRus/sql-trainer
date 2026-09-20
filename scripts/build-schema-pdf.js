@@ -97,7 +97,7 @@ function resolveFont(role) {
   if (!found) {
     throw new Error(`Не найден шрифт для роли «${role}». Укажите путь в SCHEMA_PDF_FONT_${role.toUpperCase()}.`);
   }
-  return loadFont(found, `SqlNastya-${role}`);
+  return loadFont(found, `SqlTrainer-${role}`);
 }
 
 function plural(count, forms) {

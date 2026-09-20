@@ -14,7 +14,7 @@ export const pool = new Pool({
   max: 12,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 15_000,
-  application_name: "sql-nastya"
+  application_name: "sql-trainer"
 });
 
 pool.on("error", (error) => {

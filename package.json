@@ -1,5 +1,5 @@
 {
-  "name": "sql-nastya",
+  "name": "sql-trainer",
   "version": "1.0.0",
   "private": true,
   "description": "Интерактивный тренажёр базового SQL на PostgreSQL",
