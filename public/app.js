@@ -10,14 +10,37 @@ const LEGACY_STORAGE_KEYS = {
   drafts: "sql-nastya.drafts.v1"
 };
 
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+// A tab running the old app.js can write to a legacy key after migration.
+// Keep completed lessons from both keys. If both have a draft for the same
+// lesson, keep the draft from the current key.
+function mergeLegacyValue(legacyValue, currentValue) {
+  if (currentValue === null) return legacyValue;
+  try {
+    const legacy = JSON.parse(legacyValue);
+    const current = JSON.parse(currentValue);
+    if (Array.isArray(legacy) && Array.isArray(current)) {
+      return JSON.stringify([...new Set([...legacy, ...current])]);
+    }
+    if (isPlainObject(legacy) && isPlainObject(current)) {
+      return JSON.stringify({ ...legacy, ...current });
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function migrateLegacyStorage() {
   try {
     for (const [name, legacyKey] of Object.entries(LEGACY_STORAGE_KEYS)) {
       const legacyValue = localStorage.getItem(legacyKey);
       if (legacyValue === null) continue;
-      if (localStorage.getItem(STORAGE_KEYS[name]) === null) {
-        localStorage.setItem(STORAGE_KEYS[name], legacyValue);
-      }
+      const merged = mergeLegacyValue(legacyValue, localStorage.getItem(STORAGE_KEYS[name]));
+      if (merged !== null) localStorage.setItem(STORAGE_KEYS[name], merged);
       localStorage.removeItem(legacyKey);
     }
   } catch {
